@@ -18,6 +18,8 @@ tags:
     description: Feed operations
   - name: conversations
     description: Messaging operations
+  - name: notifications
+    description: Notification operations
 
 paths:
   /healthz:
@@ -413,6 +415,67 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageItem"
 
+  # ── Notifications ─────────────────────────────────────────────────────────────
+
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get notifications for current user
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationItem"
+
+  /notifications/unread-count:
+    get:
+      operationId: getNotificationUnreadCount
+      tags: [notifications]
+      summary: Get unread notification count
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+      responses:
+        "200":
+          description: Unread count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationUnreadCount"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+      responses:
+        "204":
+          description: Marked read
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a single notification as read
+      parameters:
+        - $ref: "#/components/parameters/XUserId"
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Marked read
+
   /conversations/{conversationId}/read:
     patch:
       operationId: markConversationRead
@@ -617,3 +680,45 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+
+    NotificationActor:
+      type: object
+      required: [id, username, displayName, avatarColor, avatarInitials]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        displayName:
+          type: string
+        avatarColor:
+          type: string
+        avatarInitials:
+          type: string
+
+    NotificationItem:
+      type: object
+      required: [id, type, isRead, createdAt, actor]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [like, comment, follow]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+        postId:
+          type: ["integer", "null"]
+        postPreview:
+          type: ["string", "null"]
+        actor:
+          $ref: "#/components/schemas/NotificationActor"
+
+    NotificationUnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer

@@ -43,6 +43,10 @@ function RootLayoutNav() {
         name="user/[id]"
         options={{ headerShown: false, presentation: "card" }}
       />
+      <Stack.Screen
+        name="notifications"
+        options={{ headerShown: false, presentation: "card" }}
+      />
     </Stack>
   );
 }

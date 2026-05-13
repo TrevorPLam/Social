@@ -19,6 +19,7 @@ import {
   useSearchUsers,
   useToggleLike,
   useToggleBookmark,
+  useGetNotificationUnreadCount,
   getGetFeedQueryKey,
   type PostWithMeta,
   type GetFeedMediaType,
@@ -58,6 +59,9 @@ export default function FeedScreen() {
 
   const { data: currentUser } = useGetMe();
   const { data: allUsers } = useSearchUsers();
+  const { data: notifCount } = useGetNotificationUnreadCount({
+    query: { refetchInterval: 30000 },
+  });
 
   const toggleLikeMutation = useToggleLike({
     mutation: {
@@ -121,7 +125,20 @@ export default function FeedScreen() {
             >
               <Ionicons name="add-circle-outline" size={26} color={colors.foreground} />
             </Pressable>
-            <Ionicons name="notifications-outline" size={24} color={colors.foreground} />
+            <Pressable
+              onPress={() => router.push("/notifications")}
+              hitSlop={8}
+              style={styles.bellWrapper}
+            >
+              <Ionicons name="notifications-outline" size={24} color={colors.foreground} />
+              {(notifCount?.count ?? 0) > 0 && (
+                <View style={[styles.badge, { backgroundColor: colors.likeActive }]}>
+                  <Text style={styles.badgeText}>
+                    {(notifCount?.count ?? 0) > 9 ? "9+" : notifCount!.count}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
           </View>
         </View>
       </View>
@@ -189,7 +206,25 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: -0.5,
   },
-  headerRight: { flexDirection: "row", gap: 16 },
+  headerRight: { flexDirection: "row", gap: 16, alignItems: "center" },
+  bellWrapper: { position: "relative" },
+  badge: {
+    position: "absolute",
+    top: -5,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+  },
   separator: { height: StyleSheet.hairlineWidth },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   emptyState: {

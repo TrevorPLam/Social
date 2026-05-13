@@ -116,6 +116,39 @@ export interface DirectMessageInput {
   content: string;
 }
 
+export interface NotificationActor {
+  id: number;
+  username: string;
+  displayName: string;
+  avatarColor: string;
+  avatarInitials: string;
+}
+
+export type NotificationItemType =
+  (typeof NotificationItemType)[keyof typeof NotificationItemType];
+
+export const NotificationItemType = {
+  like: "like",
+  comment: "comment",
+  follow: "follow",
+} as const;
+
+export interface NotificationItem {
+  id: number;
+  type: NotificationItemType;
+  isRead: boolean;
+  createdAt: string;
+  /** @nullable */
+  postId?: number | null;
+  /** @nullable */
+  postPreview?: string | null;
+  actor: NotificationActor;
+}
+
+export interface NotificationUnreadCount {
+  count: number;
+}
+
 /**
  * Acting user ID (defaults to 1 when omitted)
  */

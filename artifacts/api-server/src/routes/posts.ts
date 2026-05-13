@@ -5,6 +5,7 @@ import {
   commentsTable,
   db,
   likesTable,
+  notificationsTable,
   postsTable,
   usersTable,
 } from "@workspace/db";
@@ -111,6 +112,16 @@ router.post("/posts/:postId/like", async (req, res): Promise<void> => {
       .where(and(eq(likesTable.postId, postId), eq(likesTable.userId, currentUserId)));
   } else {
     await db.insert(likesTable).values({ postId, userId: currentUserId });
+    // Notify post owner (skip if self-like)
+    const [post] = await db.select({ userId: postsTable.userId }).from(postsTable).where(eq(postsTable.id, postId));
+    if (post && post.userId !== currentUserId) {
+      await db.insert(notificationsTable).values({
+        recipientId: post.userId,
+        actorId: currentUserId,
+        type: "like",
+        postId,
+      });
+    }
   }
 
   const [countResult] = await db
@@ -216,6 +227,17 @@ router.post("/posts/:postId/comments", async (req, res): Promise<void> => {
     .insert(commentsTable)
     .values({ postId, userId: currentUserId, content: content.trim() })
     .returning();
+
+  // Notify post owner (skip if self-comment)
+  const [post] = await db.select({ userId: postsTable.userId }).from(postsTable).where(eq(postsTable.id, postId));
+  if (post && post.userId !== currentUserId) {
+    await db.insert(notificationsTable).values({
+      recipientId: post.userId,
+      actorId: currentUserId,
+      type: "comment",
+      postId,
+    });
+  }
 
   const user = await getUserProfile(currentUserId, currentUserId);
   res.status(201).json({

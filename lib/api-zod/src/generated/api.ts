@@ -471,6 +471,71 @@ export const SendMessageBody = zod.object({
 });
 
 /**
+ * @summary Get notifications for current user
+ */
+export const GetNotificationsHeader = zod.object({
+  "x-user-id": zod
+    .number()
+    .optional()
+    .describe("Acting user ID (defaults to 1 when omitted)"),
+});
+
+export const GetNotificationsResponseItem = zod.object({
+  id: zod.number(),
+  type: zod.enum(["like", "comment", "follow"]),
+  isRead: zod.boolean(),
+  createdAt: zod.string(),
+  postId: zod.number().nullish(),
+  postPreview: zod.string().nullish(),
+  actor: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    displayName: zod.string(),
+    avatarColor: zod.string(),
+    avatarInitials: zod.string(),
+  }),
+});
+export const GetNotificationsResponse = zod.array(GetNotificationsResponseItem);
+
+/**
+ * @summary Get unread notification count
+ */
+export const GetNotificationUnreadCountHeader = zod.object({
+  "x-user-id": zod
+    .number()
+    .optional()
+    .describe("Acting user ID (defaults to 1 when omitted)"),
+});
+
+export const GetNotificationUnreadCountResponse = zod.object({
+  count: zod.number(),
+});
+
+/**
+ * @summary Mark all notifications as read
+ */
+export const MarkAllNotificationsReadHeader = zod.object({
+  "x-user-id": zod
+    .number()
+    .optional()
+    .describe("Acting user ID (defaults to 1 when omitted)"),
+});
+
+/**
+ * @summary Mark a single notification as read
+ */
+export const MarkNotificationReadParams = zod.object({
+  notificationId: zod.coerce.number(),
+});
+
+export const MarkNotificationReadHeader = zod.object({
+  "x-user-id": zod
+    .number()
+    .optional()
+    .describe("Acting user ID (defaults to 1 when omitted)"),
+});
+
+/**
  * @summary Mark all messages in conversation as read
  */
 export const MarkConversationReadParams = zod.object({

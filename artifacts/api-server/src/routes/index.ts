@@ -4,6 +4,7 @@ import usersRouter from "./users";
 import feedRouter from "./feed";
 import postsRouter from "./posts";
 import conversationsRouter from "./conversations";
+import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(usersRouter);
 router.use(feedRouter);
 router.use(postsRouter);
 router.use(conversationsRouter);
+router.use(notificationsRouter);
 
 export default router;
