@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -182,7 +183,10 @@ export default function ExploreScreen() {
             keyExtractor={(item) => String(item.id)}
             numColumns={2}
             renderItem={({ item }) => (
-              <Pressable style={styles.gridCell}>
+              <Pressable
+                style={styles.gridCell}
+                onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(item.id) } })}
+              >
                 <PostGridItem post={item} colors={colors} />
               </Pressable>
             )}

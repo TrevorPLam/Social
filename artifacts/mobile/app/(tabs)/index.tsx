@@ -24,6 +24,7 @@ import {
   type GetFeedMediaType,
   type GetFeedAudience,
 } from "@workspace/api-client-react";
+import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/context/AppContext";
 import { PostCard } from "@/components/PostCard";
@@ -114,6 +115,12 @@ export default function FeedScreen() {
         <View style={styles.headerContent}>
           <Text style={[styles.wordmark, { color: colors.primary }]}>pulse</Text>
           <View style={styles.headerRight}>
+            <Pressable
+              onPress={() => router.push("/compose")}
+              hitSlop={8}
+            >
+              <Ionicons name="add-circle-outline" size={26} color={colors.foreground} />
+            </Pressable>
             <Ionicons name="notifications-outline" size={24} color={colors.foreground} />
           </View>
         </View>

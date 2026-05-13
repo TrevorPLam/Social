@@ -7,6 +7,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import type { PostWithMeta } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -77,23 +78,33 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
     onBookmark(post.id);
   }, [post.id, onBookmark]);
 
+  const goToPost = useCallback(() => {
+    router.push({ pathname: "/post/[id]", params: { id: String(post.id) } });
+  }, [post.id]);
+
+  const goToUser = useCallback(() => {
+    router.push({ pathname: "/user/[id]", params: { id: String(post.user.id) } });
+  }, [post.user.id]);
+
   return (
-    <Pressable onPress={onPress} style={[styles.card, { backgroundColor: colors.background }]}>
+    <Pressable onPress={onPress ?? goToPost} style={[styles.card, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <UserAvatar
-          color={post.user.avatarColor}
-          initials={post.user.avatarInitials}
-          size={38}
-        />
-        <View style={styles.headerText}>
+        <Pressable onPress={goToUser}>
+          <UserAvatar
+            color={post.user.avatarColor}
+            initials={post.user.avatarInitials}
+            size={38}
+          />
+        </Pressable>
+        <Pressable style={styles.headerText} onPress={goToUser}>
           <Text style={[styles.displayName, { color: colors.foreground }]}>
             {post.user.displayName}
           </Text>
           <Text style={[styles.meta, { color: colors.mutedForeground }]}>
             @{post.user.username} · {timeAgo(post.createdAt)}
           </Text>
-        </View>
+        </Pressable>
         <Pressable hitSlop={8}>
           <Feather name="more-horizontal" size={20} color={colors.mutedForeground} />
         </Pressable>
@@ -141,7 +152,7 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
             {formatCount(post.likesCount)}
           </Text>
 
-          <Pressable hitSlop={8}>
+          <Pressable hitSlop={8} onPress={goToPost}>
             <Ionicons name="chatbubble-outline" size={22} color={colors.mutedForeground} />
           </Pressable>
           <Text style={[styles.actionCount, { color: colors.mutedForeground }]}>

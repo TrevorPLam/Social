@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useGetMe, useGetUserPosts, type PostWithMeta } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
@@ -69,7 +70,9 @@ export default function ProfileScreen() {
       <View style={[styles.topBar, { paddingTop: topPad, borderBottomColor: colors.border }]}>
         <Text style={[styles.username, { color: colors.foreground }]}>@{currentUser.username}</Text>
         <View style={styles.topBarRight}>
-          <Feather name="plus-square" size={24} color={colors.foreground} />
+          <Pressable onPress={() => router.push("/compose")} hitSlop={8}>
+            <Feather name="plus-square" size={24} color={colors.foreground} />
+          </Pressable>
           <Feather name="menu" size={24} color={colors.foreground} />
         </View>
       </View>
@@ -167,7 +170,10 @@ export default function ProfileScreen() {
         keyExtractor={(item) => String(item.id)}
         numColumns={3}
         renderItem={({ item }) => (
-          <Pressable style={styles.gridCell}>
+          <Pressable
+            style={styles.gridCell}
+            onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(item.id) } })}
+          >
             <PostGridItem post={item} colors={colors} />
           </Pressable>
         )}
