@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
-import { db, followsTable, postsTable, usersTable } from "@workspace/db";
+import { db, followsTable, notificationsTable, postsTable, usersTable } from "@workspace/db";
 import { getUserProfile, getPostsWithMeta, parseUserId } from "../lib/queryHelpers";
 
 const router: IRouter = Router();
@@ -119,6 +119,14 @@ router.post("/users/:userId/follow", async (req, res): Promise<void> => {
     await db
       .insert(followsTable)
       .values({ followerId: currentUserId, followingId: targetId });
+
+    // Create a follow notification for the target user
+    await db.insert(notificationsTable).values({
+      recipientId: targetId,
+      actorId: currentUserId,
+      type: "follow",
+      postId: null,
+    });
   }
 
   const profile = await getUserProfile(targetId, currentUserId);

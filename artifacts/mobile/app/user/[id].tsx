@@ -17,6 +17,7 @@ import {
   useGetUser,
   useGetUserPosts,
   useToggleFollow,
+  useCreateConversation,
   getGetUserQueryKey,
   getSearchUsersQueryKey,
   type PostWithMeta,
@@ -82,6 +83,14 @@ export default function UserProfileScreen() {
     },
   });
 
+  const messageMutation = useCreateConversation({
+    mutation: {
+      onSuccess: (conv) => {
+        router.push({ pathname: "/chat/[id]", params: { id: String(conv.id) } });
+      },
+    },
+  });
+
   if (isLoading || !user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -143,33 +152,50 @@ export default function UserProfileScreen() {
           <Text style={[styles.bio, { color: colors.mutedForeground }]}>{user.bio}</Text>
         ) : null}
 
-        <Pressable
-          onPress={() => followMutation.mutate({ userId })}
-          disabled={followMutation.isPending}
-          style={[
-            styles.followBtn,
-            {
-              backgroundColor: isFollowing ? colors.muted : colors.primary,
-              borderColor: isFollowing ? colors.border : colors.primary,
-            },
-          ]}
-        >
-          {followMutation.isPending ? (
-            <ActivityIndicator
-              size="small"
-              color={isFollowing ? colors.foreground : colors.primaryForeground}
-            />
-          ) : (
-            <Text
-              style={[
-                styles.followBtnText,
-                { color: isFollowing ? colors.foreground : colors.primaryForeground },
-              ]}
-            >
-              {isFollowing ? "Following" : "Follow"}
-            </Text>
-          )}
-        </Pressable>
+        <View style={styles.actionRow}>
+          <Pressable
+            onPress={() => followMutation.mutate({ userId })}
+            disabled={followMutation.isPending}
+            style={[
+              styles.followBtn,
+              {
+                backgroundColor: isFollowing ? colors.muted : colors.primary,
+                borderColor: isFollowing ? colors.border : colors.primary,
+              },
+            ]}
+          >
+            {followMutation.isPending ? (
+              <ActivityIndicator
+                size="small"
+                color={isFollowing ? colors.foreground : colors.primaryForeground}
+              />
+            ) : (
+              <Text
+                style={[
+                  styles.followBtnText,
+                  { color: isFollowing ? colors.foreground : colors.primaryForeground },
+                ]}
+              >
+                {isFollowing ? "Following" : "Follow"}
+              </Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={() => messageMutation.mutate({ data: { otherUserId: userId } })}
+            disabled={messageMutation.isPending}
+            style={[
+              styles.messageBtn,
+              { backgroundColor: colors.muted, borderColor: colors.border },
+            ]}
+          >
+            {messageMutation.isPending ? (
+              <ActivityIndicator size="small" color={colors.foreground} />
+            ) : (
+              <Feather name="message-circle" size={16} color={colors.foreground} />
+            )}
+          </Pressable>
+        </View>
       </View>
 
       {/* Grid header */}
@@ -277,12 +303,17 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins_400Regular",
     lineHeight: 20,
   },
+  actionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 6,
+  },
   followBtn: {
+    flex: 1,
     paddingVertical: 9,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: "center",
-    marginTop: 6,
     minHeight: 38,
     justifyContent: "center",
   },
@@ -290,6 +321,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Poppins_600SemiBold",
     fontWeight: "600",
+  },
+  messageBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   gridHeader: {
     paddingVertical: 12,
