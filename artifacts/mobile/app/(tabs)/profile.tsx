@@ -116,6 +116,7 @@ export default function ProfileScreen() {
 
         <View style={styles.profileActions}>
           <Pressable
+            onPress={() => router.push("/edit-profile")}
             style={[styles.editBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
           >
             <Text style={[styles.editBtnText, { color: colors.foreground }]}>Edit profile</Text>
