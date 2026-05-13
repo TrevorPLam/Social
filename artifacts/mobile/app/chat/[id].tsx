@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,15 +8,31 @@ import {
   StyleSheet,
   Platform,
   KeyboardAvoidingView,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useGetMessages,
+  useSendMessage,
+  useMarkConversationRead,
+  useListConversations,
+  getGetMessagesQueryKey,
+  getListConversationsQueryKey,
+  type MessageItem,
+  type ConversationSummary,
+} from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
-import { useApp } from "@/context/AppContext";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Message } from "@/types";
+import { CURRENT_USER_ID } from "@/context/AppContext";
+
+function timeLabel(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,42 +41,61 @@ export default function ChatScreen() {
   const isWeb = Platform.OS === "web";
   const topPad = isWeb ? 67 : insets.top;
   const bottomPad = isWeb ? 34 : insets.bottom;
-  const { conversations, sendMessage, markConversationRead } = useApp();
+  const queryClient = useQueryClient();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
-  const conversation = conversations.find((c) => c.id === id);
+  const convId = parseInt(id ?? "0", 10);
 
-  React.useEffect(() => {
-    if (id) markConversationRead(id);
-  }, [id, markConversationRead]);
+  const { data: messages, isLoading } = useGetMessages(convId, {
+    query: { enabled: convId > 0 },
+  });
 
-  if (!conversation) {
-    return (
-      <View style={[styles.screen, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.mutedForeground, textAlign: "center", marginTop: 100 }}>
-          Conversation not found
-        </Text>
-      </View>
-    );
-  }
+  const { data: conversations } = useListConversations();
+  const conversation = (conversations ?? []).find((c: ConversationSummary) => c.id === convId);
+
+  const markReadMutation = useMarkConversationRead({
+    mutation: {
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() }),
+    },
+  });
+
+  const sendMutation = useSendMessage({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: getGetMessagesQueryKey(convId),
+        });
+        queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+      },
+    },
+  });
+
+  useEffect(() => {
+    if (convId > 0) {
+      markReadMutation.mutate({ conversationId: convId });
+    }
+  }, [convId]);
 
   const handleSend = () => {
     const trimmed = inputText.trim();
-    if (!trimmed) return;
+    if (!trimmed || sendMutation.isPending) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    sendMessage(conversation.id, trimmed);
+    sendMutation.mutate({ conversationId: convId, data: { content: trimmed } });
     setInputText("");
   };
 
-  const renderMessage = ({ item }: { item: Message }) => {
-    const isMe = item.senderId === "me";
+  const otherUser = conversation?.otherUser;
+
+  const renderMessage = ({ item }: { item: MessageItem }) => {
+    const isMe = item.senderId === CURRENT_USER_ID;
     return (
       <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
-        {!isMe && (
+        {!isMe && otherUser && (
           <UserAvatar
-            color={conversation.user.avatarColor}
-            initials={conversation.user.avatarInitials}
+            color={otherUser.avatarColor}
+            initials={otherUser.avatarInitials}
             size={30}
           />
         )}
@@ -83,7 +118,7 @@ export default function ChatScreen() {
         </View>
         {!isMe && (
           <Text style={[styles.timestamp, { color: colors.mutedForeground }]}>
-            {item.timestamp}
+            {timeLabel(item.createdAt)}
           </Text>
         )}
       </View>
@@ -106,39 +141,48 @@ export default function ChatScreen() {
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Ionicons name="arrow-back" size={24} color={colors.foreground} />
         </Pressable>
-        <UserAvatar
-          color={conversation.user.avatarColor}
-          initials={conversation.user.avatarInitials}
-          size={36}
-        />
+        {otherUser && (
+          <UserAvatar
+            color={otherUser.avatarColor}
+            initials={otherUser.avatarInitials}
+            size={36}
+          />
+        )}
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerName, { color: colors.foreground }]}>
-            {conversation.user.displayName}
+            {otherUser?.displayName ?? "Loading..."}
           </Text>
-          <Text style={[styles.headerHandle, { color: colors.mutedForeground }]}>
-            @{conversation.user.username}
-          </Text>
+          {otherUser && (
+            <Text style={[styles.headerHandle, { color: colors.mutedForeground }]}>
+              @{otherUser.username}
+            </Text>
+          )}
         </View>
         <Feather name="more-horizontal" size={22} color={colors.foreground} />
       </View>
 
-      {/* Messages */}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
-        <FlatList
-          ref={flatListRef}
-          data={conversation.messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={[styles.messageList, { paddingBottom: 8 }]}
-          showsVerticalScrollIndicator={false}
-          onContentSizeChange={() =>
-            flatListRef.current?.scrollToEnd({ animated: true })
-          }
-        />
+        {isLoading ? (
+          <View style={styles.loader}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={messages ?? []}
+            keyExtractor={(item) => String(item.id)}
+            renderItem={renderMessage}
+            contentContainerStyle={[styles.messageList, { paddingBottom: 8 }]}
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={() =>
+              flatListRef.current?.scrollToEnd({ animated: true })
+            }
+          />
+        )}
 
         {/* Input */}
         <View
@@ -166,11 +210,10 @@ export default function ChatScreen() {
             placeholderTextColor={colors.mutedForeground}
             multiline
             maxLength={500}
-            onSubmitEditing={handleSend}
           />
           <Pressable
             onPress={handleSend}
-            disabled={!inputText.trim()}
+            disabled={!inputText.trim() || sendMutation.isPending}
             style={[
               styles.sendBtn,
               {
@@ -178,7 +221,11 @@ export default function ChatScreen() {
               },
             ]}
           >
-            <Ionicons name="send" size={18} color={inputText.trim() ? colors.primaryForeground : colors.mutedForeground} />
+            <Ionicons
+              name="send"
+              size={18}
+              color={inputText.trim() ? colors.primaryForeground : colors.mutedForeground}
+            />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -205,6 +252,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Poppins_400Regular",
   },
+  loader: { flex: 1, alignItems: "center", justifyContent: "center" },
   messageList: {
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -216,9 +264,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 6,
   },
-  messageRowMe: {
-    flexDirection: "row-reverse",
-  },
+  messageRowMe: { flexDirection: "row-reverse" },
   bubble: {
     maxWidth: "72%",
     paddingHorizontal: 14,

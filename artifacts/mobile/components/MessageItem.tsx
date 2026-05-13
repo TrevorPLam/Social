@@ -1,17 +1,32 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import type { ConversationSummary } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Conversation } from "@/types";
+
+function timeAgo(iso: string | null): string {
+  if (!iso) return "";
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
 
 interface MessageItemProps {
-  conversation: Conversation;
+  conversation: ConversationSummary;
   onPress: () => void;
 }
 
 export function MessageItem({ conversation, onPress }: MessageItemProps) {
   const colors = useColors();
   const hasUnread = conversation.unreadCount > 0;
+  const { otherUser } = conversation;
 
   return (
     <Pressable
@@ -23,8 +38,8 @@ export function MessageItem({ conversation, onPress }: MessageItemProps) {
     >
       <View style={styles.avatarWrapper}>
         <UserAvatar
-          color={conversation.user.avatarColor}
-          initials={conversation.user.avatarInitials}
+          color={otherUser.avatarColor}
+          initials={otherUser.avatarInitials}
           size={50}
         />
         {hasUnread && (
@@ -43,10 +58,10 @@ export function MessageItem({ conversation, onPress }: MessageItemProps) {
               },
             ]}
           >
-            {conversation.user.displayName}
+            {otherUser.displayName}
           </Text>
           <Text style={[styles.time, { color: colors.mutedForeground }]}>
-            {conversation.lastMessageTime}
+            {timeAgo(conversation.lastMessageTime)}
           </Text>
         </View>
 
@@ -62,7 +77,7 @@ export function MessageItem({ conversation, onPress }: MessageItemProps) {
               },
             ]}
           >
-            {conversation.lastMessage}
+            {conversation.lastMessage ?? "No messages yet"}
           </Text>
           {hasUnread && (
             <View style={[styles.badge, { backgroundColor: colors.primary }]}>
@@ -83,9 +98,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
-  avatarWrapper: {
-    position: "relative",
-  },
+  avatarWrapper: { position: "relative" },
   onlineDot: {
     position: "absolute",
     bottom: 1,
@@ -96,18 +109,13 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "transparent",
   },
-  content: {
-    flex: 1,
-    gap: 3,
-  },
+  content: { flex: 1, gap: 3 },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  name: {
-    fontSize: 15,
-  },
+  name: { fontSize: 15 },
   time: {
     fontSize: 12,
     fontFamily: "Poppins_400Regular",
@@ -117,9 +125,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  preview: {
-    fontSize: 13,
-  },
+  preview: { fontSize: 13 },
   badge: {
     minWidth: 20,
     height: 20,

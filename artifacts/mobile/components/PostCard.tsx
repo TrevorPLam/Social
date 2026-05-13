@@ -1,12 +1,5 @@
 import React, { useCallback } from "react";
-import {
-  View,
-  Text,
-  Image,
-  Pressable,
-  StyleSheet,
-  ImageSourcePropType,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -14,15 +7,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import type { PostWithMeta } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Post } from "@/types";
-
-const POST_IMAGES: Record<string, ImageSourcePropType> = {
-  post1: require("@/assets/images/post1.png"),
-  post2: require("@/assets/images/post2.png"),
-  post3: require("@/assets/images/post3.png"),
-};
 
 function formatCount(n: number): string {
   if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
@@ -30,14 +17,25 @@ function formatCount(n: number): string {
   return n.toString();
 }
 
-interface PostCardProps {
-  post: Post;
-  onLike: (id: string) => void;
-  onBookmark: (id: string) => void;
-  onPress?: () => void;
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
 }
 
-function AnimatedLikeButton({ isLiked, onLike }: { isLiked: boolean; onLike: () => void }) {
+function AnimatedLikeButton({
+  isLiked,
+  onLike,
+}: {
+  isLiked: boolean;
+  onLike: () => void;
+}) {
   const scale = useSharedValue(1);
   const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const colors = useColors();
@@ -63,6 +61,13 @@ function AnimatedLikeButton({ isLiked, onLike }: { isLiked: boolean; onLike: () 
   );
 }
 
+interface PostCardProps {
+  post: PostWithMeta;
+  onLike: (postId: number) => void;
+  onBookmark: (postId: number) => void;
+  onPress?: () => void;
+}
+
 export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
   const colors = useColors();
 
@@ -76,11 +81,17 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
     <Pressable onPress={onPress} style={[styles.card, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <UserAvatar color={post.user.avatarColor} initials={post.user.avatarInitials} size={38} />
+        <UserAvatar
+          color={post.user.avatarColor}
+          initials={post.user.avatarInitials}
+          size={38}
+        />
         <View style={styles.headerText}>
-          <Text style={[styles.displayName, { color: colors.foreground }]}>{post.user.displayName}</Text>
+          <Text style={[styles.displayName, { color: colors.foreground }]}>
+            {post.user.displayName}
+          </Text>
           <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-            @{post.user.username} · {post.timestamp}
+            @{post.user.username} · {timeAgo(post.createdAt)}
           </Text>
         </View>
         <Pressable hitSlop={8}>
@@ -91,20 +102,25 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
       {/* Text content */}
       <Text style={[styles.content, { color: colors.foreground }]}>{post.content}</Text>
 
-      {/* Media */}
-      {post.type === "photo" && post.imageAsset && (
-        <Image
-          source={POST_IMAGES[post.imageAsset]}
-          style={[styles.mediaImage, { borderColor: colors.border }]}
-          resizeMode="cover"
-        />
+      {/* Photo placeholder (no media uploads yet) */}
+      {post.type === "photo" && (
+        <View
+          style={[
+            styles.mediaPlaceholder,
+            { backgroundColor: colors.muted, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="image-outline" size={36} color={colors.mutedForeground} />
+          <Text style={[styles.mediaCopy, { color: colors.mutedForeground }]}>Photo</Text>
+        </View>
       )}
 
+      {/* Video placeholder */}
       {post.type === "video" && (
         <View
           style={[
             styles.videoContainer,
-            { backgroundColor: post.videoThumbnailColor ?? "#1E293B", borderColor: colors.border },
+            { backgroundColor: "#1E293B", borderColor: colors.border },
           ]}
         >
           <View style={[styles.playButton, { backgroundColor: colors.videoOverlay }]}>
@@ -117,38 +133,24 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
         </View>
       )}
 
-      {/* Tags */}
-      {post.tags && post.tags.length > 0 && (
-        <View style={styles.tags}>
-          {post.tags.map((tag) => (
-            <Text key={tag} style={[styles.tag, { color: colors.primary }]}>
-              #{tag}
-            </Text>
-          ))}
-        </View>
-      )}
-
       {/* Actions */}
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
         <View style={styles.actionLeft}>
           <AnimatedLikeButton isLiked={post.isLiked} onLike={handleLike} />
           <Text style={[styles.actionCount, { color: colors.mutedForeground }]}>
-            {formatCount(post.likes)}
+            {formatCount(post.likesCount)}
           </Text>
 
           <Pressable hitSlop={8}>
             <Ionicons name="chatbubble-outline" size={22} color={colors.mutedForeground} />
           </Pressable>
           <Text style={[styles.actionCount, { color: colors.mutedForeground }]}>
-            {formatCount(post.comments)}
+            {formatCount(post.commentsCount)}
           </Text>
 
           <Pressable hitSlop={8}>
             <Feather name="share-2" size={21} color={colors.mutedForeground} />
           </Pressable>
-          <Text style={[styles.actionCount, { color: colors.mutedForeground }]}>
-            {formatCount(post.shares)}
-          </Text>
         </View>
 
         <Pressable onPress={handleBookmark} hitSlop={8}>
@@ -168,8 +170,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "transparent",
   },
   header: {
     flexDirection: "row",
@@ -177,9 +177,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 10,
   },
-  headerText: {
-    flex: 1,
-  },
+  headerText: { flex: 1 },
   displayName: {
     fontSize: 14,
     fontFamily: "Poppins_600SemiBold",
@@ -196,12 +194,19 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: 10,
   },
-  mediaImage: {
+  mediaPlaceholder: {
     width: "100%",
-    height: 240,
+    height: 180,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  mediaCopy: {
+    fontSize: 13,
+    fontFamily: "Poppins_400Regular",
   },
   videoContainer: {
     width: "100%",
@@ -233,16 +238,6 @@ const styles = StyleSheet.create({
   videoBadgeText: {
     color: "#FFFFFF",
     fontSize: 11,
-    fontFamily: "Poppins_400Regular",
-  },
-  tags: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 8,
-  },
-  tag: {
-    fontSize: 13,
     fontFamily: "Poppins_400Regular",
   },
   actions: {

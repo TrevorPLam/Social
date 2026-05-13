@@ -1,17 +1,16 @@
 import React from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import type { UserProfile } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
-import { User } from "@/types";
 
 interface StoryRowProps {
-  currentUser: User;
-  users: User[];
+  currentUser: UserProfile;
+  users: UserProfile[];
 }
 
 export function StoryRow({ currentUser, users }: StoryRowProps) {
   const colors = useColors();
-
   const storyUsers = users.filter((u) => u.isFollowing).slice(0, 7);
 
   return (
@@ -22,7 +21,11 @@ export function StoryRow({ currentUser, users }: StoryRowProps) {
     >
       <Pressable style={styles.item}>
         <View style={[styles.addStoryRing, { borderColor: colors.border }]}>
-          <UserAvatar color={currentUser.avatarColor} initials={currentUser.avatarInitials} size={54} />
+          <UserAvatar
+            color={currentUser.avatarColor}
+            initials={currentUser.avatarInitials}
+            size={54}
+          />
           <View style={[styles.addBadge, { backgroundColor: colors.primary }]}>
             <Text style={styles.addBadgeText}>+</Text>
           </View>
