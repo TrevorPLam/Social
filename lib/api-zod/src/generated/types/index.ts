@@ -31,3 +31,4 @@ export * from "./searchUsersParams";
 export * from "./userProfile";
 export * from "./userUpdate";
 export * from "./xUserIdParameter";
+export * from "./requestUploadUrl";

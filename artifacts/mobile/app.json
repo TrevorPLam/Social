@@ -14,9 +14,23 @@
       "backgroundColor": "#09090B"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Pulse uses your camera to capture photos and videos for stories.",
+        "NSMicrophoneUsageDescription": "Pulse uses your microphone to record video for stories.",
+        "NSPhotoLibraryUsageDescription": "Pulse accesses your photo library so you can share photos and videos in stories."
+      }
     },
-    "android": {},
+    "android": {
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "RECORD_AUDIO"
+      ]
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
@@ -28,7 +42,15 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pulse accesses your photo library so you can share photos and videos in stories.",
+          "cameraPermission": "Pulse uses your camera to capture photos and videos for stories.",
+          "microphonePermission": "Pulse uses your microphone to record video for stories."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

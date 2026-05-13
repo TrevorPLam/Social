@@ -159,6 +159,10 @@ export interface StoryItem {
   userId: number;
   content: string;
   backgroundColor: string;
+  /** @nullable */
+  mediaUrl: string | null;
+  /** @nullable */
+  mediaType: string | null;
   expiresAt: string;
   createdAt: string;
   isViewed: boolean;
@@ -176,6 +180,8 @@ export interface StoryGroup {
 export interface StoryInput {
   content: string;
   backgroundColor?: string;
+  mediaUrl?: string;
+  mediaType?: string;
 }
 
 /**

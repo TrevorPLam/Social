@@ -35,6 +35,8 @@ async function buildStoryItem(
     userId: story.userId,
     content: story.content,
     backgroundColor: story.backgroundColor,
+    mediaUrl: story.mediaUrl ?? null,
+    mediaType: story.mediaType ?? null,
     expiresAt: story.expiresAt.toISOString(),
     createdAt: story.createdAt.toISOString(),
     isViewed: !!viewRow,
@@ -123,13 +125,16 @@ router.get("/stories/:userId", async (req, res): Promise<void> => {
 // POST /stories — create a story
 router.post("/stories", async (req, res): Promise<void> => {
   const currentUserId = parseUserId(req.headers["x-user-id"] as string | undefined);
-  const { content, backgroundColor } = req.body as {
+  const { content, backgroundColor, mediaUrl, mediaType } = req.body as {
     content?: string;
     backgroundColor?: string;
+    mediaUrl?: string;
+    mediaType?: string;
   };
 
-  if (!content || content.trim().length === 0) {
-    res.status(400).json({ error: "content is required" });
+  const hasMedia = mediaUrl && mediaType;
+  if (!hasMedia && (!content || content.trim().length === 0)) {
+    res.status(400).json({ error: "content or media is required" });
     return;
   }
 
@@ -137,8 +142,10 @@ router.post("/stories", async (req, res): Promise<void> => {
     .insert(storiesTable)
     .values({
       userId: currentUserId,
-      content: content.trim(),
+      content: content?.trim() ?? "",
       backgroundColor: backgroundColor ?? "#0EA5E9",
+      mediaUrl: mediaUrl ?? null,
+      mediaType: mediaType ?? null,
       expiresAt: getExpiryDate(),
     })
     .returning();

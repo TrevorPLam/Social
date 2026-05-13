@@ -2250,3 +2250,49 @@ export const useDeleteStory = <
 }): UseMutationResult<void, TError, { storyId: number }, TContext> => {
   return useMutation(getDeleteStoryMutationOptions(options));
 };
+
+// ── Storage: Presigned Upload URL ─────────────────────────────────────────────
+
+export interface RequestUploadUrlBody {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata: { name: string; size: number; contentType: string };
+}
+
+export const requestUploadUrl = async (
+  body: RequestUploadUrlBody,
+  options?: RequestInit,
+): Promise<RequestUploadUrlResponse> => {
+  return customFetch<RequestUploadUrlResponse>(`/api/storage/uploads/request-url`, {
+    ...options,
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<RequestUploadUrlResponse, TError, RequestUploadUrlBody, TContext>;
+}) => {
+  const { mutation: mutationOptions } = options ?? {};
+  const mutationFn: MutationFunction<RequestUploadUrlResponse, RequestUploadUrlBody> = (body) =>
+    requestUploadUrl(body);
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useRequestUploadUrl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<RequestUploadUrlResponse, TError, RequestUploadUrlBody, TContext>;
+}): UseMutationResult<RequestUploadUrlResponse, TError, RequestUploadUrlBody, TContext> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
+};

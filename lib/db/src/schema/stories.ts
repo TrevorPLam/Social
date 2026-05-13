@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, timestamp } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 
 export const storiesTable = pgTable("stories", {
@@ -6,8 +6,10 @@ export const storiesTable = pgTable("stories", {
   userId: integer("user_id")
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  content: text("content").notNull(),
+  content: text("content").notNull().default(""),
   backgroundColor: text("background_color").notNull().default("#0EA5E9"),
+  mediaUrl: text("media_url"),
+  mediaType: text("media_type"), // "photo" | "video" | null
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
