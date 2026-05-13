@@ -28,6 +28,7 @@ import {
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
 import { CURRENT_USER_ID } from "@/context/AppContext";
+import { useConversationWebSocket } from "@/hooks/useConversationWebSocket";
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -46,6 +47,8 @@ export default function ChatScreen() {
   const flatListRef = useRef<FlatList>(null);
 
   const convId = parseInt(id ?? "0", 10);
+
+  useConversationWebSocket(convId);
 
   const { data: messages, isLoading } = useGetMessages(convId, {
     query: { enabled: convId > 0 },

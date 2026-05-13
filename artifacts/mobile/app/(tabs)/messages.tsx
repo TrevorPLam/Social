@@ -13,12 +13,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { useListConversations, type ConversationSummary } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { MessageItem } from "@/components/MessageItem";
+import { useConversationWebSocket } from "@/hooks/useConversationWebSocket";
 
 export default function MessagesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
   const topPad = isWeb ? 67 : insets.top;
+
+  useConversationWebSocket();
 
   const { data: conversations, isLoading, refetch } = useListConversations();
 

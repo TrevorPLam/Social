@@ -7,6 +7,7 @@ import {
   messagesTable,
 } from "@workspace/db";
 import { getUserProfile, parseUserId } from "../lib/queryHelpers";
+import { broadcastToUser } from "../lib/wsManager";
 
 const router: IRouter = Router();
 
@@ -244,14 +245,29 @@ router.post("/conversations/:conversationId/messages", async (req, res): Promise
     })
     .returning();
 
-  res.status(201).json({
+  const msgPayload = {
     id: msg.id,
     conversationId: msg.conversationId,
     senderId: msg.senderId,
     content: msg.content,
     isRead: msg.isRead,
     createdAt: msg.createdAt.toISOString(),
-  });
+  };
+
+  const allParticipants = await db
+    .select()
+    .from(conversationParticipantsTable)
+    .where(eq(conversationParticipantsTable.conversationId, convId));
+
+  for (const p of allParticipants) {
+    broadcastToUser(p.userId, {
+      type: "new_message",
+      conversationId: convId,
+      message: msgPayload,
+    });
+  }
+
+  res.status(201).json(msgPayload);
 });
 
 // PATCH /conversations/:conversationId/read
