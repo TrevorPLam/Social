@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Platform,
   ActivityIndicator,
+  ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
@@ -25,31 +26,76 @@ import {
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
 
-function formatFollowers(n: number): string {
+type MediaFilter = "all" | "photo" | "video" | "text";
+
+function formatStat(n: number): string {
   if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
   if (n >= 1000) return (n / 1000).toFixed(1) + "K";
   return n.toString();
 }
 
-function PostGridItem({ post, colors }: { post: PostWithMeta; colors: any }) {
-  const bg = post.type === "video" ? "#1E293B" : colors.card;
-  return (
-    <Pressable
-      style={[styles.gridItem, { backgroundColor: bg, borderColor: colors.border }]}
-      onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(post.id) } })}
-    >
-      {post.type === "video" ? (
-        <Ionicons name="play-circle" size={28} color="rgba(255,255,255,0.8)" />
-      ) : post.type === "photo" ? (
-        <Ionicons name="image-outline" size={22} color={colors.mutedForeground} />
-      ) : (
-        <Text style={[styles.gridTextPost, { color: colors.foreground }]} numberOfLines={4}>
+function PostTile({
+  post,
+  colors,
+}: {
+  post: PostWithMeta;
+  colors: ReturnType<typeof useColors>;
+}) {
+  if (post.type === "text") {
+    return (
+      <Pressable
+        onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(post.id) } })}
+        style={[
+          styles.tile,
+          styles.textTile,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={[styles.textAccent, { backgroundColor: colors.primary }]} />
+        <Text style={[styles.tileText, { color: colors.foreground }]} numberOfLines={5}>
           {post.content}
         </Text>
-      )}
+      </Pressable>
+    );
+  }
+
+  if (post.type === "video") {
+    return (
+      <Pressable
+        onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(post.id) } })}
+        style={[styles.tile, styles.mediaTile, { backgroundColor: "#111827" }]}
+      >
+        <View style={styles.playCircle}>
+          <Ionicons name="play" size={20} color="#fff" />
+        </View>
+        <View style={[styles.typePill, { backgroundColor: "rgba(0,0,0,0.6)" }]}>
+          <Feather name="video" size={10} color="#fff" />
+          <Text style={styles.typePillText}>Video</Text>
+        </View>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: "/post/[id]", params: { id: String(post.id) } })}
+      style={[styles.tile, styles.mediaTile, { backgroundColor: colors.muted, borderColor: colors.border }]}
+    >
+      <Ionicons name="image-outline" size={28} color={colors.mutedForeground} />
+      <View style={[styles.typePill, { backgroundColor: colors.primary + "22" }]}>
+        <Ionicons name="camera-outline" size={10} color={colors.primary} />
+        <Text style={[styles.typePillText, { color: colors.primary }]}>Photo</Text>
+      </View>
     </Pressable>
   );
 }
+
+const MEDIA_FILTERS: { key: MediaFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "photo", label: "Photos" },
+  { key: "video", label: "Videos" },
+  { key: "text", label: "Text" },
+];
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,12 +106,13 @@ export default function UserProfileScreen() {
   const queryClient = useQueryClient();
 
   const userId = parseInt(id ?? "0", 10);
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
 
   const { data: user, isLoading } = useGetUser(userId, {
     query: { enabled: userId > 0 },
   });
 
-  const { data: userPosts } = useGetUserPosts(userId, {
+  const { data: allPosts } = useGetUserPosts(userId, {
     query: { enabled: userId > 0 },
   });
 
@@ -91,19 +138,24 @@ export default function UserProfileScreen() {
     },
   });
 
+  const filteredPosts = useMemo(() => {
+    const posts = allPosts ?? [];
+    if (mediaFilter === "all") return posts;
+    return posts.filter((p) => p.type === mediaFilter);
+  }, [allPosts, mediaFilter]);
+
   if (isLoading || !user) {
     return (
       <View style={[styles.screen, { backgroundColor: colors.background }]}>
         <View
           style={[
-            styles.header,
-            { paddingTop: topPad + 10, borderBottomColor: colors.border, backgroundColor: colors.background },
+            styles.topBar,
+            { paddingTop: topPad, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
           ]}
         >
-          <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={colors.foreground} />
           </Pressable>
-          <View style={{ width: 24 }} />
         </View>
         <View style={styles.loader}>
           <ActivityIndicator color={colors.primary} size="large" />
@@ -114,53 +166,51 @@ export default function UserProfileScreen() {
 
   const ProfileHeader = (
     <View>
-      <View style={[styles.profileInfo, { borderBottomColor: colors.border }]}>
-        <View style={styles.avatarRow}>
-          <UserAvatar
-            color={user.avatarColor}
-            initials={user.avatarInitials}
-            size={80}
-            showRing
-            ringColor={colors.storyRing}
-          />
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: colors.foreground }]}>
-                {user.postsCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Posts</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: colors.foreground }]}>
-                {formatFollowers(user.followersCount)}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Followers</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: colors.foreground }]}>
-                {user.followingCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Following</Text>
-            </View>
-          </View>
-        </View>
+      {/* Card */}
+      <View style={[styles.card, { borderBottomColor: colors.border }]}>
+        <UserAvatar
+          color={user.avatarColor}
+          initials={user.avatarInitials}
+          size={88}
+          showRing
+          ringColor={colors.storyRing}
+        />
+        <Text style={[styles.displayName, { color: colors.foreground }]}>{user.displayName}</Text>
+        <Text style={[styles.handle, { color: colors.mutedForeground }]}>@{user.username}</Text>
 
-        <Text style={[styles.displayName, { color: colors.foreground }]}>
-          {user.displayName}
-        </Text>
         {user.bio ? (
           <Text style={[styles.bio, { color: colors.mutedForeground }]}>{user.bio}</Text>
         ) : null}
 
+        {/* Stats */}
+        <View style={styles.statsRow}>
+          <View style={styles.statPill}>
+            <Text style={[styles.statNum, { color: colors.foreground }]}>{formatStat(user.postsCount)}</Text>
+            <Text style={[styles.statLbl, { color: colors.mutedForeground }]}>posts</Text>
+          </View>
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.statPill}>
+            <Text style={[styles.statNum, { color: colors.foreground }]}>{formatStat(user.followersCount)}</Text>
+            <Text style={[styles.statLbl, { color: colors.mutedForeground }]}>followers</Text>
+          </View>
+          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.statPill}>
+            <Text style={[styles.statNum, { color: colors.foreground }]}>{formatStat(user.followingCount)}</Text>
+            <Text style={[styles.statLbl, { color: colors.mutedForeground }]}>following</Text>
+          </View>
+        </View>
+
+        {/* Action buttons */}
         <View style={styles.actionRow}>
           <Pressable
             onPress={() => followMutation.mutate({ userId })}
             disabled={followMutation.isPending}
             style={[
-              styles.followBtn,
+              styles.actionBtn,
               {
                 backgroundColor: isFollowing ? colors.muted : colors.primary,
-                borderColor: isFollowing ? colors.border : colors.primary,
+                borderWidth: isFollowing ? 1 : 0,
+                borderColor: colors.border,
               },
             ]}
           >
@@ -172,7 +222,7 @@ export default function UserProfileScreen() {
             ) : (
               <Text
                 style={[
-                  styles.followBtnText,
+                  styles.actionBtnText,
                   { color: isFollowing ? colors.foreground : colors.primaryForeground },
                 ]}
               >
@@ -185,64 +235,98 @@ export default function UserProfileScreen() {
             onPress={() => messageMutation.mutate({ data: { otherUserId: userId } })}
             disabled={messageMutation.isPending}
             style={[
-              styles.messageBtn,
+              styles.actionIconBtn,
               { backgroundColor: colors.muted, borderColor: colors.border },
             ]}
           >
             {messageMutation.isPending ? (
               <ActivityIndicator size="small" color={colors.foreground} />
             ) : (
-              <Feather name="message-circle" size={16} color={colors.foreground} />
+              <Feather name="message-circle" size={18} color={colors.foreground} />
             )}
           </Pressable>
         </View>
       </View>
 
-      {/* Grid header */}
-      <View style={[styles.gridHeader, { borderBottomColor: colors.border }]}>
-        <Ionicons name="grid-outline" size={22} color={colors.foreground} />
-      </View>
+      {/* Media filter chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+      >
+        {MEDIA_FILTERS.map((f) => {
+          const active = mediaFilter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              onPress={() => setMediaFilter(f.key)}
+              style={[
+                styles.chip,
+                active
+                  ? { backgroundColor: colors.foreground }
+                  : { backgroundColor: colors.muted, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: active ? colors.background : colors.mutedForeground },
+                ]}
+              >
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* Header */}
+      {/* Sticky back header */}
       <View
         style={[
-          styles.header,
+          styles.topBar,
           {
-            paddingTop: topPad + 10,
+            paddingTop: topPad,
             borderBottomColor: colors.border,
+            borderBottomWidth: StyleSheet.hairlineWidth,
             backgroundColor: colors.background,
           },
         ]}
       >
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={colors.foreground} />
         </Pressable>
-        <Text style={[styles.headerUsername, { color: colors.foreground }]}>
-          @{user.username}
+        <Text style={[styles.topBarTitle, { color: colors.foreground }]} numberOfLines={1}>
+          {user.displayName}
         </Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <FlatList
-        data={userPosts ?? []}
+        data={filteredPosts}
         keyExtractor={(item) => String(item.id)}
-        numColumns={3}
+        numColumns={2}
+        key="two-col"
         renderItem={({ item }) => (
-          <View style={styles.gridCell}>
-            <PostGridItem post={item} colors={colors} />
+          <View style={styles.tileCell}>
+            <PostTile post={item} colors={colors} />
           </View>
         )}
         ListHeaderComponent={ProfileHeader}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={isWeb ? { paddingBottom: 34 } : undefined}
+        contentContainerStyle={[
+          styles.listContent,
+          isWeb ? { paddingBottom: 40 } : { paddingBottom: insets.bottom + 40 },
+        ]}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="images-outline" size={44} color={colors.mutedForeground} />
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No posts yet</Text>
+            <Ionicons name="albums-outline" size={48} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              {mediaFilter === "all" ? "No posts yet" : `No ${mediaFilter} posts`}
+            </Text>
           </View>
         }
       />
@@ -252,104 +336,168 @@ export default function UserProfileScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
   },
-  headerUsername: {
+  backBtn: { width: 40 },
+  topBarTitle: {
+    flex: 1,
     fontSize: 16,
     fontFamily: "Poppins_600SemiBold",
     fontWeight: "600",
+    textAlign: "center",
   },
   loader: { flex: 1, alignItems: "center", justifyContent: "center" },
-  profileInfo: {
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+  card: {
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    paddingTop: 20,
     gap: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  avatarRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 20,
-    marginBottom: 4,
-  },
-  statsRow: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-around",
-  },
-  statItem: { alignItems: "center", gap: 2 },
-  statNumber: {
-    fontSize: 18,
+  displayName: {
+    fontSize: 22,
     fontFamily: "Poppins_700Bold",
     fontWeight: "700",
+    textAlign: "center",
+    marginTop: 4,
   },
-  statLabel: {
-    fontSize: 12,
+  handle: {
+    fontSize: 13,
     fontFamily: "Poppins_400Regular",
-  },
-  displayName: {
-    fontSize: 15,
-    fontFamily: "Poppins_600SemiBold",
-    fontWeight: "600",
+    marginTop: -4,
   },
   bio: {
     fontSize: 14,
     fontFamily: "Poppins_400Regular",
-    lineHeight: 20,
+    textAlign: "center",
+    lineHeight: 21,
+    paddingHorizontal: 12,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  statPill: { alignItems: "center", paddingHorizontal: 18, gap: 1 },
+  statDivider: { width: 1, height: 28 },
+  statNum: {
+    fontSize: 18,
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+  },
+  statLbl: {
+    fontSize: 11,
+    fontFamily: "Poppins_400Regular",
   },
   actionRow: {
     flexDirection: "row",
     gap: 10,
-    marginTop: 6,
+    marginTop: 4,
+    alignSelf: "stretch",
   },
-  followBtn: {
+  actionBtn: {
     flex: 1,
-    paddingVertical: 9,
-    borderRadius: 8,
-    borderWidth: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
     alignItems: "center",
-    minHeight: 38,
     justifyContent: "center",
+    minHeight: 42,
   },
-  followBtnText: {
+  actionBtnText: {
     fontSize: 14,
     fontFamily: "Poppins_600SemiBold",
     fontWeight: "600",
   },
-  messageBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
+  actionIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  gridHeader: {
-    paddingVertical: 12,
-    alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  chips: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
   },
-  gridCell: { flex: 1 / 3, aspectRatio: 1, padding: 1 },
-  gridItem: {
-    flex: 1,
-    borderWidth: StyleSheet.hairlineWidth,
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: 13,
+    fontFamily: "Poppins_500Medium",
+    fontWeight: "500",
+  },
+  listContent: { flexGrow: 1 },
+  tileCell: { flex: 1, padding: 3, paddingHorizontal: 4 },
+  tile: {
+    borderRadius: 12,
     overflow: "hidden",
+    aspectRatio: 1,
+  },
+  mediaTile: {
     alignItems: "center",
     justifyContent: "center",
-    padding: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    position: "relative",
   },
-  gridTextPost: {
-    fontSize: 9,
+  textTile: {
+    flexDirection: "row",
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  textAccent: {
+    width: 4,
+    borderTopLeftRadius: 12,
+    borderBottomLeftRadius: 12,
+  },
+  tileText: {
+    flex: 1,
+    fontSize: 11,
     fontFamily: "Poppins_400Regular",
-    textAlign: "center",
-    lineHeight: 13,
+    lineHeight: 16,
+    padding: 10,
   },
-  empty: { alignItems: "center", paddingVertical: 60, gap: 12 },
-  emptyText: { fontSize: 15, fontFamily: "Poppins_400Regular" },
+  playCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  typePill: {
+    position: "absolute",
+    bottom: 8,
+    right: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  typePillText: {
+    fontSize: 10,
+    fontFamily: "Poppins_400Regular",
+    color: "#fff",
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontFamily: "Poppins_500Medium",
+  },
 });
