@@ -120,12 +120,6 @@ export default function FeedScreen() {
           <Text style={[styles.wordmark, { color: colors.primary }]}>pulse</Text>
           <View style={styles.headerRight}>
             <Pressable
-              onPress={() => router.push("/compose")}
-              hitSlop={8}
-            >
-              <Ionicons name="add-circle-outline" size={26} color={colors.foreground} />
-            </Pressable>
-            <Pressable
               onPress={() => router.push("/notifications")}
               hitSlop={8}
               style={styles.bellWrapper}

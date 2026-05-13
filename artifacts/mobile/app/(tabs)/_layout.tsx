@@ -5,8 +5,15 @@ import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  View,
+  Pressable,
+  useColorScheme,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
 
@@ -30,6 +37,21 @@ function NativeTabLayout() {
         <Label>Profile</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
+  );
+}
+
+function ComposeButton() {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={() => router.push("/compose")}
+      style={styles.composeFab}
+      hitSlop={4}
+    >
+      <View style={[styles.composeFabInner, { backgroundColor: colors.primary }]}>
+        <Ionicons name="add" size={28} color={colors.primaryForeground} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -97,6 +119,12 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
+        name="compose"
+        options={{
+          tabBarButton: () => <ComposeButton />,
+        }}
+      />
+      <Tabs.Screen
         name="messages"
         options={{
           tabBarIcon: ({ color }) =>
@@ -128,3 +156,23 @@ export default function TabLayout() {
   }
   return <ClassicTabLayout />;
 }
+
+const styles = StyleSheet.create({
+  composeFab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  composeFabInner: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+});
