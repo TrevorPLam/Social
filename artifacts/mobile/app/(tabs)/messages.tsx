@@ -1,0 +1,95 @@
+import React from "react";
+import { View, Text, FlatList, StyleSheet, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useColors } from "@/hooks/useColors";
+import { useApp } from "@/context/AppContext";
+import { MessageItem } from "@/components/MessageItem";
+import { Conversation } from "@/types";
+
+export default function MessagesScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const isWeb = Platform.OS === "web";
+  const topPad = isWeb ? 67 : insets.top;
+  const { conversations } = useApp();
+
+  const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCount, 0);
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { paddingTop: topPad, borderBottomColor: colors.border, backgroundColor: colors.background },
+        ]}
+      >
+        <Text style={[styles.title, { color: colors.foreground }]}>
+          Messages
+          {totalUnread > 0 && (
+            <Text style={{ color: colors.primary }}> {totalUnread}</Text>
+          )}
+        </Text>
+        <Ionicons name="create-outline" size={24} color={colors.foreground} />
+      </View>
+
+      <FlatList
+        data={conversations}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }: { item: Conversation }) => (
+          <MessageItem
+            conversation={item}
+            onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.id } })}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={isWeb ? { paddingBottom: 34 } : undefined}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="chatbubble-ellipses-outline" size={48} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No messages yet</Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+              Start a conversation with someone you follow
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  title: {
+    fontSize: 24,
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 80,
+    paddingHorizontal: 40,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+  },
+  emptyText: {
+    fontSize: 14,
+    fontFamily: "Poppins_400Regular",
+    textAlign: "center",
+    lineHeight: 21,
+  },
+});

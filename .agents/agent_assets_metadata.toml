@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "hNuoPpc-dRBVefQeScepj"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "pulse social app icon"
+
+[[generated]]
+id = "8gycdhm16wCE2-B54OEHI"
+uri = "file://artifacts/mobile/assets/images/post1.png"
+type = "image"
+title = "social post friends cafe"
+
+[[generated]]
+id = "8UsCGigQF5QW55gMtjR7m"
+uri = "file://artifacts/mobile/assets/images/post2.png"
+type = "image"
+title = "aerial coastal city dusk"
+
+[[generated]]
+id = "HDaGrqVEAAUUwMg45q23B"
+uri = "file://artifacts/mobile/assets/images/post3.png"
+type = "image"
+title = "acai bowl food photo"
