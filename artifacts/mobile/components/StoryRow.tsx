@@ -1,55 +1,113 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
-import type { UserProfile } from "@workspace/api-client-react";
+import type { StoryGroup, UserProfile } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { UserAvatar } from "@/components/UserAvatar";
+import { StoryViewer } from "@/components/StoryViewer";
+import { StoryComposer } from "@/components/StoryComposer";
 
 interface StoryRowProps {
   currentUser: UserProfile;
-  users: UserProfile[];
+  storyGroups: StoryGroup[];
 }
 
-export function StoryRow({ currentUser, users }: StoryRowProps) {
+export function StoryRow({ currentUser, storyGroups }: StoryRowProps) {
   const colors = useColors();
-  const storyUsers = users.filter((u) => u.isFollowing).slice(0, 7);
+  const [viewerGroup, setViewerGroup] = useState<number | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+
+  const ownGroup = storyGroups.find((g) => g.userId === currentUser.id);
+  const othersGroups = storyGroups.filter((g) => g.userId !== currentUser.id);
+
+  const allGroups = ownGroup
+    ? [ownGroup, ...othersGroups]
+    : storyGroups;
+
+  const openViewer = (groupIndex: number) => setViewerGroup(groupIndex);
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-    >
-      <Pressable style={styles.item}>
-        <View style={[styles.addStoryRing, { borderColor: colors.border }]}>
-          <UserAvatar
-            color={currentUser.avatarColor}
-            initials={currentUser.avatarInitials}
-            size={54}
-          />
-          <View style={[styles.addBadge, { backgroundColor: colors.primary }]}>
-            <Text style={styles.addBadgeText}>+</Text>
+    <>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.container}
+      >
+        {/* Your story item */}
+        <Pressable
+          style={styles.item}
+          onPress={() => {
+            if (ownGroup && ownGroup.stories.length > 0) {
+              openViewer(0);
+            } else {
+              setComposerOpen(true);
+            }
+          }}
+        >
+          <View
+            style={[
+              styles.ringWrapper,
+              ownGroup && ownGroup.stories.length > 0
+                ? { borderColor: colors.storyRing, borderWidth: 2.5 }
+                : { borderColor: colors.border, borderWidth: 1.5 },
+            ]}
+          >
+            <UserAvatar
+              color={currentUser.avatarColor}
+              initials={currentUser.avatarInitials}
+              size={54}
+            />
+            {(!ownGroup || ownGroup.stories.length === 0) && (
+              <View style={[styles.addBadge, { backgroundColor: colors.primary }]}>
+                <Text style={styles.addBadgeText}>+</Text>
+              </View>
+            )}
           </View>
-        </View>
-        <Text style={[styles.label, { color: colors.mutedForeground }]} numberOfLines={1}>
-          Your Story
-        </Text>
-      </Pressable>
-
-      {storyUsers.map((user) => (
-        <Pressable key={user.id} style={styles.item}>
-          <UserAvatar
-            color={user.avatarColor}
-            initials={user.avatarInitials}
-            size={54}
-            showRing
-            ringColor={colors.storyRing}
-          />
           <Text style={[styles.label, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {user.username.split(".")[0]}
+            Your Story
           </Text>
         </Pressable>
-      ))}
-    </ScrollView>
+
+        {/* Other users' stories */}
+        {othersGroups.map((group) => {
+          const groupIndexInAll = allGroups.findIndex((g) => g.userId === group.userId);
+          const hasUnviewed = group.hasUnviewed;
+          return (
+            <Pressable
+              key={group.userId}
+              style={styles.item}
+              onPress={() => openViewer(groupIndexInAll)}
+            >
+              <UserAvatar
+                color={group.user.avatarColor}
+                initials={group.user.avatarInitials}
+                size={54}
+                showRing
+                ringColor={hasUnviewed ? colors.storyRing : colors.mutedForeground}
+              />
+              <Text
+                style={[styles.label, { color: colors.mutedForeground }]}
+                numberOfLines={1}
+              >
+                {group.user.username.split(".")[0]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {viewerGroup !== null && allGroups.length > 0 && (
+        <StoryViewer
+          groups={allGroups}
+          initialGroupIndex={viewerGroup}
+          onClose={() => setViewerGroup(null)}
+          currentUserId={currentUser.id}
+        />
+      )}
+
+      {composerOpen && (
+        <StoryComposer onClose={() => setComposerOpen(false)} />
+      )}
+    </>
   );
 }
 
@@ -64,11 +122,10 @@ const styles = StyleSheet.create({
     gap: 6,
     width: 66,
   },
-  addStoryRing: {
+  ringWrapper: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },

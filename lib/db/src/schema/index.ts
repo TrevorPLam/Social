@@ -6,3 +6,4 @@ export * from "./follows";
 export * from "./comments";
 export * from "./conversations";
 export * from "./notifications";
+export * from "./stories";

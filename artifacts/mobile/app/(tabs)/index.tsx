@@ -16,7 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetFeed,
   useGetMe,
-  useSearchUsers,
+  useGetStories,
   useToggleLike,
   useToggleBookmark,
   useGetNotificationUnreadCount,
@@ -58,7 +58,7 @@ export default function FeedScreen() {
   });
 
   const { data: currentUser } = useGetMe();
-  const { data: allUsers } = useSearchUsers();
+  const { data: storyGroups } = useGetStories();
   const { data: notifCount } = useGetNotificationUnreadCount({
     query: { refetchInterval: 30000 },
   });
@@ -95,8 +95,8 @@ export default function FeedScreen() {
   const ListHeader = (
     <View>
       <View style={{ height: topOffset + HEADER_HEIGHT }} />
-      {currentUser && allUsers && (
-        <StoryRow currentUser={currentUser} users={allUsers} />
+      {currentUser && (
+        <StoryRow currentUser={currentUser} storyGroups={storyGroups ?? []} />
       )}
       <FilterBar
         mediaFilter={mediaFilter}

@@ -154,6 +154,30 @@ export interface HashtagItem {
   count: number;
 }
 
+export interface StoryItem {
+  id: number;
+  userId: number;
+  content: string;
+  backgroundColor: string;
+  expiresAt: string;
+  createdAt: string;
+  isViewed: boolean;
+  viewsCount: number;
+  user: UserProfile;
+}
+
+export interface StoryGroup {
+  userId: number;
+  user: UserProfile;
+  stories: StoryItem[];
+  hasUnviewed: boolean;
+}
+
+export interface StoryInput {
+  content: string;
+  backgroundColor?: string;
+}
+
 /**
  * Acting user ID (defaults to 1 when omitted)
  */

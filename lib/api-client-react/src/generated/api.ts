@@ -2101,3 +2101,152 @@ export const useMarkConversationRead = <
 > => {
   return useMutation(getMarkConversationReadMutationOptions(options));
 };
+
+// ── Stories ───────────────────────────────────────────────────────────────────
+
+import type { StoryGroup, StoryItem, StoryInput } from "./api.schemas";
+
+export const getGetStoriesUrl = () => `/api/stories`;
+
+export const getStories = async (options?: RequestInit): Promise<StoryGroup[]> => {
+  return customFetch<StoryGroup[]>(getGetStoriesUrl(), { ...options, method: "GET" });
+};
+
+export const getGetStoriesQueryKey = () => [`/api/stories`] as const;
+
+export const getGetStoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStories>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getGetStoriesQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStories>>> = ({ signal }) =>
+    getStories({ signal, ...requestOptions });
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStories>>, TError, TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStoriesQueryResult = NonNullable<Awaited<ReturnType<typeof getStories>>>;
+export type GetStoriesQueryError = ErrorType<unknown>;
+
+export const useGetStories = <
+  TData = Awaited<ReturnType<typeof getStories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStories>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  const queryOptions = getGetStoriesQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return { ...query, queryKey: queryOptions.queryKey };
+};
+
+// GET /stories/:userId
+export const getGetUserStoriesUrl = (userId: number) => `/api/stories/${userId}`;
+
+export const getUserStories = async (userId: number, options?: RequestInit): Promise<StoryItem[]> => {
+  return customFetch<StoryItem[]>(getGetUserStoriesUrl(userId), { ...options, method: "GET" });
+};
+
+export const getGetUserStoriesQueryKey = (userId: number) => [`/api/stories/${userId}`] as const;
+
+export const useGetUserStories = <
+  TData = Awaited<ReturnType<typeof getUserStories>>,
+  TError = ErrorType<unknown>,
+>(userId: number, options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getUserStories>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getGetUserStoriesQueryKey(userId);
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserStories>>> = ({ signal }) =>
+    getUserStories(userId, { signal, ...requestOptions });
+  const query = useQuery({ queryKey, queryFn, enabled: !!userId, ...queryOptions }) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return { ...query, queryKey };
+};
+
+// POST /stories
+export const createStory = async (data: StoryInput, options?: RequestInit): Promise<StoryItem> => {
+  return customFetch<StoryItem>(`/api/stories`, {
+    ...options,
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+};
+
+export const getCreateStoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof createStory>>, TError, StoryInput, TContext>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStory>>, StoryInput> = (data) =>
+    createStory(data, requestOptions);
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useCreateStory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof createStory>>, TError, StoryInput, TContext>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<Awaited<ReturnType<typeof createStory>>, TError, StoryInput, TContext> => {
+  return useMutation(getCreateStoryMutationOptions(options));
+};
+
+// POST /stories/:storyId/view
+export const viewStory = async (storyId: number, options?: RequestInit): Promise<void> => {
+  await customFetch<void>(`/api/stories/${storyId}/view`, { ...options, method: "POST" });
+};
+
+export const getViewStoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<void, TError, { storyId: number }, TContext>;
+}) => {
+  const { mutation: mutationOptions } = options ?? {};
+  const mutationFn: MutationFunction<void, { storyId: number }> = ({ storyId }) => viewStory(storyId);
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useViewStory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<void, TError, { storyId: number }, TContext>;
+}): UseMutationResult<void, TError, { storyId: number }, TContext> => {
+  return useMutation(getViewStoryMutationOptions(options));
+};
+
+// DELETE /stories/:storyId
+export const deleteStory = async (storyId: number, options?: RequestInit): Promise<void> => {
+  await customFetch<void>(`/api/stories/${storyId}`, { ...options, method: "DELETE" });
+};
+
+export const getDeleteStoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<void, TError, { storyId: number }, TContext>;
+}) => {
+  const { mutation: mutationOptions } = options ?? {};
+  const mutationFn: MutationFunction<void, { storyId: number }> = ({ storyId }) => deleteStory(storyId);
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useDeleteStory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<void, TError, { storyId: number }, TContext>;
+}): UseMutationResult<void, TError, { storyId: number }, TContext> => {
+  return useMutation(getDeleteStoryMutationOptions(options));
+};
