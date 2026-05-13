@@ -5,6 +5,7 @@ import feedRouter from "./feed";
 import postsRouter from "./posts";
 import conversationsRouter from "./conversations";
 import notificationsRouter from "./notifications";
+import hashtagsRouter from "./hashtags";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(feedRouter);
 router.use(postsRouter);
 router.use(conversationsRouter);
 router.use(notificationsRouter);
+router.use(hashtagsRouter);
 
 export default router;

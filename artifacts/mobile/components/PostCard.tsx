@@ -30,6 +30,33 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+function HashtagText({ content, color, primaryColor }: { content: string; color: string; primaryColor: string }) {
+  const parts = content.split(/(#[a-zA-Z0-9_]+)/g);
+  return (
+    <Text style={[styles.content, { color }]}>
+      {parts.map((part, i) => {
+        if (/^#[a-zA-Z0-9_]+$/.test(part)) {
+          return (
+            <Text
+              key={i}
+              style={{ color: primaryColor, fontFamily: "Poppins_600SemiBold" }}
+              onPress={() =>
+                router.push({
+                  pathname: "/(tabs)/explore",
+                  params: { hashtag: part },
+                })
+              }
+            >
+              {part}
+            </Text>
+          );
+        }
+        return part;
+      })}
+    </Text>
+  );
+}
+
 function AnimatedLikeButton({
   isLiked,
   onLike,
@@ -110,10 +137,10 @@ export function PostCard({ post, onLike, onBookmark, onPress }: PostCardProps) {
         </Pressable>
       </View>
 
-      {/* Text content */}
-      <Text style={[styles.content, { color: colors.foreground }]}>{post.content}</Text>
+      {/* Content with tappable hashtags */}
+      <HashtagText content={post.content} color={colors.foreground} primaryColor={colors.primary} />
 
-      {/* Photo placeholder (no media uploads yet) */}
+      {/* Photo placeholder */}
       {post.type === "photo" && (
         <View
           style={[

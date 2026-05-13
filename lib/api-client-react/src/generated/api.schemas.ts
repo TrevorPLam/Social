@@ -149,6 +149,11 @@ export interface NotificationUnreadCount {
   count: number;
 }
 
+export interface HashtagItem {
+  tag: string;
+  count: number;
+}
+
 /**
  * Acting user ID (defaults to 1 when omitted)
  */
@@ -161,6 +166,7 @@ export type SearchUsersParams = {
 export type GetFeedParams = {
   mediaType?: GetFeedMediaType;
   audience?: GetFeedAudience;
+  hashtag?: string;
 };
 
 export type GetFeedMediaType =

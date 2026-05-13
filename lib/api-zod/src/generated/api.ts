@@ -191,6 +191,7 @@ export const GetUserPostsResponse = zod.array(GetUserPostsResponseItem);
 export const GetFeedQueryParams = zod.object({
   mediaType: zod.enum(["all", "text", "photo", "video"]).optional(),
   audience: zod.enum(["forYou", "friends"]).optional(),
+  hashtag: zod.coerce.string().optional(),
 });
 
 export const GetFeedHeader = zod.object({
@@ -226,6 +227,17 @@ export const GetFeedResponseItem = zod.object({
   }),
 });
 export const GetFeedResponse = zod.array(GetFeedResponseItem);
+
+/**
+ * @summary Get trending hashtags
+ */
+export const GetTrendingHashtagsResponseItem = zod.object({
+  tag: zod.string(),
+  count: zod.number(),
+});
+export const GetTrendingHashtagsResponse = zod.array(
+  GetTrendingHashtagsResponseItem,
+);
 
 /**
  * @summary Create a post

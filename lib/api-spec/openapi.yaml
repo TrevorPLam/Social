@@ -16,6 +16,8 @@ tags:
     description: Post operations
   - name: feed
     description: Feed operations
+  - name: hashtags
+    description: Hashtag operations
   - name: conversations
     description: Messaging operations
   - name: notifications
@@ -177,6 +179,10 @@ paths:
           schema:
             type: string
             enum: [forYou, friends]
+        - name: hashtag
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Feed posts
@@ -186,6 +192,23 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PostWithMeta"
+
+  # ── Hashtags ──────────────────────────────────────────────────────────────────
+
+  /hashtags/trending:
+    get:
+      operationId: getTrendingHashtags
+      tags: [hashtags]
+      summary: Get trending hashtags
+      responses:
+        "200":
+          description: Trending hashtags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HashtagItem"
 
   # ── Posts ─────────────────────────────────────────────────────────────────────
 
@@ -720,5 +743,14 @@ components:
       type: object
       required: [count]
       properties:
+        count:
+          type: integer
+
+    HashtagItem:
+      type: object
+      required: [tag, count]
+      properties:
+        tag:
+          type: string
         count:
           type: integer

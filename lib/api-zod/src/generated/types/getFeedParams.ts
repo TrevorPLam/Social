@@ -11,4 +11,5 @@ import type { GetFeedMediaType } from "./getFeedMediaType";
 export type GetFeedParams = {
   mediaType?: GetFeedMediaType;
   audience?: GetFeedAudience;
+  hashtag?: string;
 };

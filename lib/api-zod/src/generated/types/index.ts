@@ -16,6 +16,7 @@ export * from "./followState";
 export * from "./getFeedAudience";
 export * from "./getFeedMediaType";
 export * from "./getFeedParams";
+export * from "./hashtagItem";
 export * from "./healthStatus";
 export * from "./likeState";
 export * from "./messageItem";

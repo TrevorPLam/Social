@@ -8,6 +8,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -29,6 +30,34 @@ const POST_TYPES: { type: PostInputType; icon: string; label: string }[] = [
   { type: "photo", icon: "image-outline", label: "Photo" },
   { type: "video", icon: "videocam-outline", label: "Video" },
 ];
+
+const HASHTAG_RE = /(#[a-zA-Z0-9_]+)/g;
+
+function detectHashtags(text: string): string[] {
+  const matches = [...text.matchAll(HASHTAG_RE)].map((m) => m[1]);
+  return [...new Set(matches)];
+}
+
+function ContentPreview({ content, primaryColor, foregroundColor }: {
+  content: string;
+  primaryColor: string;
+  foregroundColor: string;
+}) {
+  const parts = content.split(HASHTAG_RE);
+  return (
+    <Text style={{ fontSize: 14, lineHeight: 21, fontFamily: "Poppins_400Regular" }}>
+      {parts.map((part, i) =>
+        HASHTAG_RE.test(part) ? (
+          <Text key={i} style={{ color: primaryColor, fontFamily: "Poppins_600SemiBold" }}>
+            {part}
+          </Text>
+        ) : (
+          <Text key={i} style={{ color: foregroundColor }}>{part}</Text>
+        )
+      )}
+    </Text>
+  );
+}
 
 export default function ComposeScreen() {
   const colors = useColors();
@@ -61,6 +90,8 @@ export default function ComposeScreen() {
   });
 
   const canPost = content.trim().length > 0 && !createPostMutation.isPending;
+  const hashtags = detectHashtags(content);
+  const hasHashtags = hashtags.length > 0;
 
   const handlePost = () => {
     if (!canPost) return;
@@ -141,54 +172,75 @@ export default function ComposeScreen() {
         ))}
       </View>
 
-      {/* Compose area */}
-      <View style={styles.composeArea}>
-        {currentUser && (
-          <UserAvatar
-            color={currentUser.avatarColor}
-            initials={currentUser.avatarInitials}
-            size={42}
-          />
-        )}
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={[
-              styles.input,
-              { color: colors.foreground, fontFamily: "Poppins_400Regular" },
-            ]}
-            placeholder={
-              postType === "text"
-                ? "What's on your mind?"
-                : postType === "photo"
-                ? "Add a caption for your photo..."
-                : "Describe your video..."
-            }
-            placeholderTextColor={colors.mutedForeground}
-            value={content}
-            onChangeText={setContent}
-            multiline
-            autoFocus
-            maxLength={500}
-          />
-          {postType !== "text" && (
-            <View
+      <ScrollView style={styles.scrollArea} keyboardShouldPersistTaps="handled">
+        {/* Compose area */}
+        <View style={styles.composeArea}>
+          {currentUser && (
+            <UserAvatar
+              color={currentUser.avatarColor}
+              initials={currentUser.avatarInitials}
+              size={42}
+            />
+          )}
+          <View style={styles.inputWrapper}>
+            <TextInput
               style={[
-                styles.mediaHint,
-                { backgroundColor: colors.muted, borderColor: colors.border },
+                styles.input,
+                { color: colors.foreground, fontFamily: "Poppins_400Regular" },
               ]}
-            >
-              <Ionicons
-                name={postType === "photo" ? "image-outline" : "videocam-outline"}
-                size={22}
-                color={colors.mutedForeground}
-              />
-              <Text style={[styles.mediaHintText, { color: colors.mutedForeground }]}>
-                {postType === "photo" ? "Photo upload" : "Video upload"} coming soon
+              placeholder={
+                postType === "text"
+                  ? "What's on your mind? Use #hashtags to tag your post"
+                  : postType === "photo"
+                  ? "Add a caption... #hashtags welcome"
+                  : "Describe your video... #hashtags welcome"
+              }
+              placeholderTextColor={colors.mutedForeground}
+              value={content}
+              onChangeText={setContent}
+              multiline
+              autoFocus
+              maxLength={500}
+            />
+            {postType !== "text" && (
+              <View
+                style={[
+                  styles.mediaHint,
+                  { backgroundColor: colors.muted, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons
+                  name={postType === "photo" ? "image-outline" : "videocam-outline"}
+                  size={22}
+                  color={colors.mutedForeground}
+                />
+                <Text style={[styles.mediaHintText, { color: colors.mutedForeground }]}>
+                  {postType === "photo" ? "Photo upload" : "Video upload"} coming soon
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* Live hashtag preview */}
+        {hasHashtags && (
+          <View style={[styles.hashtagPreview, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <View style={styles.hashtagPreviewHeader}>
+              <Ionicons name="trending-up-outline" size={14} color={colors.primary} />
+              <Text style={[styles.hashtagPreviewLabel, { color: colors.mutedForeground }]}>
+                Tagging
               </Text>
             </View>
-          )}
-        </View>
-      </View>
+            <View style={styles.hashtagChips}>
+              {hashtags.map((tag) => (
+                <View key={tag} style={[styles.hashtagChip, { backgroundColor: colors.primary + "18" }]}>
+                  <Text style={[styles.hashtagChipText, { color: colors.primary }]}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
 
       {/* Character count */}
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
@@ -196,8 +248,7 @@ export default function ComposeScreen() {
           style={[
             styles.charCount,
             {
-              color:
-                content.length > 450 ? colors.likeActive : colors.mutedForeground,
+              color: content.length > 450 ? colors.likeActive : colors.mutedForeground,
             },
           ]}
         >
@@ -259,8 +310,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Poppins_500Medium",
   },
+  scrollArea: { flex: 1 },
   composeArea: {
-    flex: 1,
     flexDirection: "row",
     gap: 12,
     padding: 16,
@@ -286,6 +337,38 @@ const styles = StyleSheet.create({
   mediaHintText: {
     fontSize: 13,
     fontFamily: "Poppins_400Regular",
+  },
+  hashtagPreview: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  hashtagPreviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  hashtagPreviewLabel: {
+    fontSize: 12,
+    fontFamily: "Poppins_500Medium",
+  },
+  hashtagChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  hashtagChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  hashtagChipText: {
+    fontSize: 13,
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
   },
   footer: {
     paddingHorizontal: 16,

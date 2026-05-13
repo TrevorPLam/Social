@@ -25,6 +25,7 @@ import type {
   DirectMessageInput,
   FollowState,
   GetFeedParams,
+  HashtagItem,
   HealthStatus,
   LikeState,
   MessageItem,
@@ -690,6 +691,81 @@ export function useGetFeed<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetFeedQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get trending hashtags
+ */
+export const getGetTrendingHashtagsUrl = () => {
+  return `/api/hashtags/trending`;
+};
+
+export const getTrendingHashtags = async (
+  options?: RequestInit,
+): Promise<HashtagItem[]> => {
+  return customFetch<HashtagItem[]>(getGetTrendingHashtagsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrendingHashtagsQueryKey = () => {
+  return [`/api/hashtags/trending`] as const;
+};
+
+export const getGetTrendingHashtagsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTrendingHashtags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTrendingHashtags>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTrendingHashtagsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTrendingHashtags>>
+  > = ({ signal }) => getTrendingHashtags({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTrendingHashtags>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrendingHashtagsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTrendingHashtags>>
+>;
+export type GetTrendingHashtagsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get trending hashtags
+ */
+
+export function useGetTrendingHashtags<
+  TData = Awaited<ReturnType<typeof getTrendingHashtags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTrendingHashtags>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrendingHashtagsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
